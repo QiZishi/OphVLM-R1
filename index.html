@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OphVLM-R1: Efficient Ophthalmic Reasoning via Curriculum RL</title>
+  <meta name="description" content="OphVLM-R1 is a 2B-parameter ophthalmic reasoning model trained through curriculum reinforcement learning, achieving state-of-the-art performance among lightweight medical VLMs.">
+  <style>
+    :root {
+      --primary: #1a5276;
+      --primary-light: #2980b9;
+      --accent: #e74c3c;
+      --bg: #fafbfc;
+      --card-bg: #ffffff;
+      --text: #2c3e50;
+      --text-light: #5d6d7e;
+      --border: #dce1e6;
+      --shadow: 0 2px 12px rgba(0,0,0,0.08);
+      --shadow-hover: 0 4px 20px rgba(0,0,0,0.12);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+    }
+    a { color: var(--primary-light); text-decoration: none; transition: color 0.2s; }
+    a:hover { color: var(--accent); }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, #1a5276 0%, #2980b9 50%, #3498db 100%);
+      color: white;
+      padding: 80px 0 60px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+      opacity: 0.3;
+    }
+    .hero-content { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; padding: 0 20px; }
+    .hero h1 { font-size: 2.6em; font-weight: 700; margin-bottom: 16px; letter-spacing: -0.5px; }
+    .hero .subtitle { font-size: 1.15em; opacity: 0.92; margin-bottom: 12px; }
+    .hero .venue { font-size: 1em; opacity: 0.8; margin-bottom: 30px; }
+    .hero .authors { font-size: 1.05em; margin-bottom: 8px; }
+    .hero .affiliation { font-size: 0.92em; opacity: 0.8; }
+    .hero .correspondence { font-size: 0.88em; opacity: 0.75; margin-top: 8px; }
+
+    /* Badges / Buttons */
+    .badge-row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 28px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 0.95em;
+      font-weight: 600;
+      transition: all 0.2s;
+      border: 2px solid transparent;
+    }
+    .badge-primary { background: white; color: var(--primary); }
+    .badge-primary:hover { background: #f0f4f8; border-color: var(--primary-light); color: var(--primary); }
+    .badge-accent { background: var(--accent); color: white; }
+    .badge-accent:hover { background: #c0392b; color: white; }
+    .badge svg { width: 18px; height: 18px; }
+
+    /* Container */
+    .container { max-width: 1000px; margin: 0 auto; padding: 0 24px; }
+
+    /* Section */
+    .section { padding: 50px 0; }
+    .section-title {
+      font-size: 1.8em;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 24px;
+      padding-bottom: 10px;
+      border-bottom: 3px solid var(--primary-light);
+      display: inline-block;
+    }
+
+    /* Abstract Card */
+    .abstract-card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 32px;
+      box-shadow: var(--shadow);
+      border-left: 4px solid var(--primary-light);
+    }
+    .abstract-card p { font-size: 1.02em; line-height: 1.8; }
+
+    /* Highlights */
+    .highlights {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      margin-top: 24px;
+    }
+    .highlight-card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+      text-align: center;
+      transition: transform 0.2s, box-shadow 0.2s;
+      border-top: 3px solid var(--primary-light);
+    }
+    .highlight-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); }
+    .highlight-icon { font-size: 2.2em; margin-bottom: 10px; }
+    .highlight-card h3 { font-size: 1.1em; color: var(--primary); margin-bottom: 6px; }
+    .highlight-card p { font-size: 0.92em; color: var(--text-light); }
+
+    /* Figure */
+    .figure-container {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+      margin: 30px 0;
+      text-align: center;
+    }
+    .figure-container img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 6px;
+    }
+    .figure-caption {
+      margin-top: 14px;
+      font-size: 0.92em;
+      color: var(--text-light);
+      text-align: center;
+      font-style: italic;
+    }
+
+    /* Table */
+    .table-wrapper {
+      overflow-x: auto;
+      margin: 24px 0;
+      background: var(--card-bg);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9em;
+    }
+    th {
+      background: var(--primary);
+      color: white;
+      padding: 12px 14px;
+      text-align: left;
+      font-weight: 600;
+    }
+    td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    tr:hover td { background: #f0f4f8; }
+    tr.ours td { background: #eaf2f8; font-weight: 600; }
+    .best { color: var(--accent); font-weight: 700; }
+    .second { text-decoration: underline; }
+
+    /* Method Section */
+    .method-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-top: 20px;
+    }
+    .method-card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+    .method-card h3 {
+      color: var(--primary);
+      margin-bottom: 10px;
+      font-size: 1.05em;
+    }
+    .method-card ul {
+      padding-left: 18px;
+      font-size: 0.95em;
+      color: var(--text-light);
+    }
+    .method-card li { margin-bottom: 6px; }
+
+    /* Ablation */
+    .ablation-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-top: 20px;
+    }
+    .ablation-card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+    .ablation-card h4 {
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+    .ablation-card p {
+      font-size: 0.92em;
+      color: var(--text-light);
+    }
+
+    /* BibTeX */
+    .bibtex-card {
+      background: #1e2a3a;
+      color: #a8d8ea;
+      border-radius: 12px;
+      padding: 24px;
+      font-family: 'Fira Code', 'Consolas', monospace;
+      font-size: 0.88em;
+      line-height: 1.6;
+      overflow-x: auto;
+      position: relative;
+    }
+    .bibtex-card .copy-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: var(--primary-light);
+      color: white;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85em;
+    }
+    .bibtex-card .copy-btn:hover { background: var(--primary); }
+
+    /* Footer */
+    footer {
+      background: #1a252f;
+      color: #8899a6;
+      padding: 30px 0;
+      text-align: center;
+      font-size: 0.9em;
+    }
+    footer a { color: #5dade2; }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .hero h1 { font-size: 1.8em; }
+      .highlights, .method-grid, .ablation-grid { grid-template-columns: 1fr; }
+      .badge-row { gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Hero Section -->
+<div class="hero">
+  <div class="hero-content">
+    <h1>OphVLM-R1: Efficient Ophthalmic Reasoning<br>via Curriculum Reinforcement Learning</h1>
+    <div class="subtitle">A 2B-parameter ophthalmic multimodal reasoning model that achieves comparable performance to 7B models through clinical-pathway curriculum RL</div>
+    <div class="venue">WAICA 2026 (World Artificial Intelligence Conference Academic)</div>
+    <div class="authors">
+      Zishi Qi&ensp;·&ensp;Xiaoya Hu*&ensp;·&ensp;Huilin Pan&ensp;·&ensp;Ang Gao&ensp;·&ensp;Jiaxin Hou&ensp;·&ensp;Jiankun Li&ensp;·&ensp;Yongao Qian
+    </div>
+    <div class="affiliation">School of Artificial Intelligence and Automation, Huazhong University of Science and Technology</div>
+
+    <div class="badge-row">
+      <a href="https://www.modelscope.cn/datasets/MoonNight/OphReason-Vision" class="badge badge-primary" target="_blank">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 6H12L10 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V8C22 6.9 21.1 6 20 6ZM20 18H4V8H20V18Z"/></svg>
+        Dataset (ModelScope)
+      </a>
+      <a href="https://huggingface.co/datasets/QiZishi/OphReason-Vision" class="badge badge-primary" target="_blank">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 20C7.59 20 4 16.41 4 12C4 7.59 7.59 4 12 4C16.41 4 20 7.59 20 12C20 16.41 16.41 20 12 20Z"/></svg>
+        Dataset (HuggingFace)
+      </a>
+      <a href="https://www.modelscope.cn/models/MoonNight/OphVLM-R1" class="badge badge-primary" target="_blank">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 20C7.59 20 4 16.41 4 12C4 7.59 7.59 4 12 4C16.41 4 20 7.59 20 12C20 16.41 16.41 20 12 20ZM11 7H13V13H11V7ZM11 15H13V17H11V15Z"/></svg>
+        Weights (ModelScope)
+      </a>
+      <a href="https://huggingface.co/QiZishi/OphVLM-R1" class="badge badge-primary" target="_blank">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 20C7.59 20 4 16.41 4 12C4 7.59 7.59 4 12 4C16.41 4 20 7.59 20 12C20 16.41 16.41 20 12 20Z"/></svg>
+        Weights (HuggingFace)
+      </a>
+      <a href="https://github.com/QiZishi/OphAgent/" class="badge badge-primary" target="_blank">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2A10 10 0 0 0 2 12C2 16.42 4.87 20.17 8.84 21.5C9.34 21.58 9.5 21.27 9.5 21C9.5 20.77 9.5 20.14 9.5 19.31C6.73 19.91 6.14 17.97 6.14 17.97C5.68 16.81 5.03 16.5 5.03 16.5C4.12 15.88 5.1 15.9 5.1 15.9C6.1 15.97 6.63 16.93 6.63 16.93C7.5 18.45 8.97 18 9.54 17.76C9.63 17.11 9.89 16.67 10.17 16.42C7.95 16.17 5.62 15.31 5.62 11.5C5.62 10.39 6 9.5 6.65 8.79C6.55 8.54 6.2 7.5 6.75 6.15C6.75 6.15 7.59 5.88 9.5 7.17C10.29 6.95 11.15 6.84 12 6.84C12.85 6.84 13.71 6.95 14.5 7.17C16.41 5.88 17.25 6.15 17.25 6.15C17.8 7.5 17.45 8.54 17.35 8.79C18 9.5 18.38 10.39 18.38 11.5C18.38 15.32 16.04 16.16 13.81 16.41C14.17 16.72 14.5 17.33 14.5 18.26C14.5 19.6 14.5 20.68 14.5 21C14.5 21.27 14.66 21.59 15.17 21.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2Z"/></svg>
+        OphAgent Code
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Abstract -->
+<div class="container section">
+  <h2 class="section-title">Abstract</h2>
+  <div class="abstract-card">
+    <p>
+      Ophthalmic multimodal large language models face three challenges: training data lacking structured reasoning chains, single-stage training that fails to cultivate deep clinical reasoning, and large model sizes that limit deployment in resource-constrained settings. We present <strong>OphVLM-R1</strong>, a 2B-parameter model that addresses all three through a complete data&ndash;model&ndash;optimization pipeline centered on <em>curriculum reinforcement learning</em>. We construct <strong>OphReason-Vision</strong>, a corpus of 15,418 Chain-of-Thought reasoning trajectories from 100K+ clinical cases and 30+ public datasets, verified through automated quality control and expert-collaborative review achieving inter-rater agreement Cohen's &kappa; = 0.82. Training proceeds in two stages: LoRA-based supervised fine-tuning followed by progressive curriculum reinforcement learning using Group Sequence-level Policy Optimization (GSPO) across four diagnostic tasks of increasing complexity. Within the 2B parameter class, OphVLM-R1 outperforms InternVL3.5-4B across all benchmarks with an average accuracy of 56.41% versus 51.95%, and exceeds the domain-adapted OphthaReason-Qwen-3B at 54.11%. On out-of-domain OmniMedVQA-Eye, our model achieves 88.24%, comparable to the off-the-shelf 7B model Lingshu-7B at 87.42%.
+    </p>
+  </div>
+</div>
+
+<!-- Key Highlights -->
+<div class="container section">
+  <h2 class="section-title">Key Highlights</h2>
+  <div class="highlights">
+    <div class="highlight-card">
+      <div class="highlight-icon">📊</div>
+      <h3>OphReason-Vision</h3>
+      <p>15,418 verified Chain-of-Thought reasoning trajectories from 100K+ clinical cases and 30+ public datasets, with expert-collaborative review (&kappa; = 0.82).</p>
+    </div>
+    <div class="highlight-card">
+      <div class="highlight-icon">🧠</div>
+      <h3>Clinical-Pathway Curriculum RL</h3>
+      <p>Four-stage progressive training from perceptual lesion localization through multi-image comparison to long-form clinical reasoning, using sequence-level policy optimization.</p>
+    </div>
+    <div class="highlight-card">
+      <div class="highlight-icon">⚡</div>
+      <h3>Efficient 2B Model</h3>
+      <p>Outperforms InternVL3.5-4B (+4.46%) and matches 7B Lingshu-7B on out-of-domain evaluation, enabling deployment on consumer-grade GPUs.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Figures -->
+<div class="container section">
+  <h2 class="section-title">Method Overview</h2>
+
+  <div class="figure-container">
+    <img src="assets/data_pipeline.png" alt="OphReason-Vision Dataset Construction Pipeline" loading="lazy">
+    <div class="figure-caption"><strong>Figure 1:</strong> Three-stage closed-loop pipeline of OphReason-Vision dataset construction. Stage 1 standardizes data from 100K+ clinical cases and 30+ open datasets. Stage 2 synthesizes structured clinical reasoning trajectories with LVLM-as-a-Judge quality control. Stage 3 performs expert-collaborative progressive data optimization with difficulty grading.</div>
+  </div>
+
+  <div class="figure-container">
+    <img src="assets/two_stage_training.png" alt="Two-Stage Training Pipeline" loading="lazy">
+    <div class="figure-caption"><strong>Figure 2:</strong> Two-stage training pipeline of OphVLM-R1. Stage 1 injects domain knowledge via LoRA fine-tuning on 3,418 cold-start samples. Stage 2 progressively increases task difficulty across four stages with sequence-level policy optimization (GSPO), following the clinical diagnostic pathway.</div>
+  </div>
+</div>
+
+<!-- Method Details -->
+<div class="container section">
+  <h2 class="section-title">Method</h2>
+  <div class="method-grid">
+    <div class="method-card">
+      <h3>🏗️ Stage 1: LoRA Cold-Start Fine-Tuning</h3>
+      <ul>
+        <li>3,418 cold-start samples for domain knowledge injection</li>
+        <li>LoRA rank r=64, &alpha;=128 on W_q, W_k, W_v, W_o</li>
+        <li>Only ~0.5% of total parameters are trainable</li>
+        <li>Cosine annealing LR 1&times;10<sup>&minus;4</sup>, batch 32, 3 epochs</li>
+      </ul>
+    </div>
+    <div class="method-card">
+      <h3>🔄 Stage 2: Curriculum Reinforcement Learning</h3>
+      <ul>
+        <li>Group Sequence-level Policy Optimization (GSPO)</li>
+        <li>Sequence-level importance ratios reduce variance</li>
+        <li>+3.72% improvement over token-level GRPO</li>
+        <li>Mixed reward: rule-based + Intern-S1-mini judge</li>
+      </ul>
+    </div>
+    <div class="method-card">
+      <h3>📈 Four-Stage Curriculum</h3>
+      <ul>
+        <li><strong>Stage 1:</strong> Lesion Localization (single-image perception)</li>
+        <li><strong>Stage 2:</strong> Multi-image Selection (cross-image comparison)</li>
+        <li><strong>Stage 3:</strong> Report Generation (structured synthesis)</li>
+        <li><strong>Stage 4:</strong> Knowledge Q&amp;A (knowledge integration)</li>
+      </ul>
+    </div>
+    <div class="method-card">
+      <h3>🎯 Hard Sample Dynamic Backtracking</h3>
+      <ul>
+        <li>On-policy resampling of persistently failing samples</li>
+        <li>Tracks consecutive failures over k=5 rounds</li>
+        <li>Resampling probability: P<sub>sample</sub> &prop; f(x,y)<sup>&beta;</sup></li>
+        <li>Bounded to 30% of each batch to prevent forgetting</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- Main Results -->
+<div class="container section">
+  <h2 class="section-title">Main Results</h2>
+  <p style="margin-bottom: 16px; color: var(--text-light);">
+    OphVLM-R1 achieves state-of-the-art performance among 2B-parameter models across all three benchmarks.
+  </p>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Model</th>
+          <th>Params</th>
+          <th>In-Domain</th>
+          <th>Fundus-MMBench</th>
+          <th>OmniMedVQA-Eye</th>
+          <th>Avg.*</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td colspan="6" style="background:#f0f4f8; font-weight:600; color:var(--primary);">Generic MLLMs</td></tr>
+        <tr><td>InternVL3.5-2B</td><td>2B</td><td>34.50</td><td>36.61</td><td>55.47</td><td>42.19</td></tr>
+        <tr><td>InternVL3.5-4B</td><td>4B</td><td>36.23</td><td>42.10</td><td>77.51</td><td>51.95</td></tr>
+        <tr><td colspan="6" style="background:#f0f4f8; font-weight:600; color:var(--primary);">Medical MLLMs (RLVR)</td></tr>
+        <tr><td>MedVLM-R1-2B</td><td>2B</td><td>27.80</td><td>20.81</td><td>68.06</td><td>38.89</td></tr>
+        <tr><td colspan="6" style="background:#f0f4f8; font-weight:600; color:var(--primary);">Large Medical MLLMs (SFT)</td></tr>
+        <tr><td>Lingshu-7B</td><td>7B</td><td class="best">44.20</td><td>41.29</td><td class="second">87.42</td><td class="best">57.64</td></tr>
+        <tr><td>HuatuoGPT-Vision-7B</td><td>7B</td><td>38.30</td><td>28.06</td><td>71.78</td><td>46.05</td></tr>
+        <tr><td colspan="6" style="background:#f0f4f8; font-weight:600; color:var(--primary);">Ophthalmic MLLMs (SFT)</td></tr>
+        <tr><td>FundusExpert-8B</td><td>8B</td><td>31.20</td><td class="best">54.84</td><td>64.71</td><td>50.25</td></tr>
+        <tr><td colspan="6" style="background:#f0f4f8; font-weight:600; color:var(--primary);">Ophthalmic MLLMs (RLVR)</td></tr>
+        <tr><td>OphthaReason-Intern-2B</td><td>2B</td><td>31.00</td><td>35.48</td><td>79.61</td><td>48.70</td></tr>
+        <tr><td>OphthaReason-Qwen-3B</td><td>3B</td><td>36.60</td><td>38.87</td><td>86.86</td><td>54.11</td></tr>
+        <tr class="ours"><td><strong>OphVLM-R1 (Ours)</strong></td><td><strong>2B</strong></td><td class="second"><strong>38.40</strong></td><td class="second"><strong>42.58</strong></td><td class="best"><strong>88.24</strong></td><td class="second"><strong>56.41</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p style="font-size:0.88em; color:var(--text-light); margin-top:8px;">* Average across benchmarks is for reference only due to differing task scales and evaluation formats.</p>
+</div>
+
+<!-- Ablation -->
+<div class="container section">
+  <h2 class="section-title">Ablation Studies</h2>
+  <p style="margin-bottom: 16px; color: var(--text-light);">
+    Each component of our pipeline contributes measurably to overall performance.
+  </p>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Configuration</th>
+          <th>In-Domain</th>
+          <th>Fundus</th>
+          <th>Omni-Eye</th>
+          <th>&Delta; Omni</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="ours"><td><strong>OphVLM-R1 (Full)</strong></td><td><strong>38.40%</strong></td><td><strong>42.58%</strong></td><td><strong>88.24%</strong></td><td>&mdash;</td></tr>
+        <tr><td colspan="5" style="background:#f0f4f8; font-weight:600; color:var(--primary);">Training Strategy</td></tr>
+        <tr><td>SFT Only</td><td>37.52%</td><td>34.47%</td><td>62.03%</td><td style="color:var(--accent);">&minus;26.21</td></tr>
+        <tr><td>SFT + RL One-shot</td><td>37.96%</td><td>38.62%</td><td>78.14%</td><td style="color:var(--accent);">&minus;10.10</td></tr>
+        <tr><td>SFT + RL Shuffled</td><td>37.73%</td><td>37.85%</td><td>76.48%</td><td style="color:var(--accent);">&minus;11.76</td></tr>
+        <tr><td colspan="5" style="background:#f0f4f8; font-weight:600; color:var(--primary);">Stage Ablation</td></tr>
+        <tr><td>w/o Stage 1 (Lesion Loc.)</td><td>38.14%</td><td>40.43%</td><td>85.62%</td><td style="color:var(--accent);">&minus;2.62</td></tr>
+        <tr><td>w/o Stage 2 (Multi-image)</td><td>38.02%</td><td>40.17%</td><td>85.13%</td><td style="color:var(--accent);">&minus;3.11</td></tr>
+        <tr><td>w/o Stage 3 (Report Gen.)</td><td>37.88%</td><td>39.72%</td><td>84.38%</td><td style="color:var(--accent);">&minus;3.86</td></tr>
+        <tr><td>w/o Stage 4 (Knowledge QA)</td><td>38.07%</td><td>40.31%</td><td>85.47%</td><td style="color:var(--accent);">&minus;2.77</td></tr>
+        <tr><td colspan="5" style="background:#f0f4f8; font-weight:600; color:var(--primary);">Component Ablation</td></tr>
+        <tr><td>w/ GRPO (token-level)</td><td>37.84%</td><td>39.76%</td><td>84.52%</td><td style="color:var(--accent);">&minus;3.72</td></tr>
+        <tr><td>w/o Hard Sample BT</td><td>38.11%</td><td>40.83%</td><td>86.12%</td><td style="color:var(--accent);">&minus;2.12</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="ablation-grid">
+    <div class="ablation-card">
+      <h4>🎯 Curriculum RL is Essential</h4>
+      <p>Curriculum RL yields <strong>+26.21%</strong> over SFT-only training. One-shot RL achieves 78.14% vs. ordered curriculum at 88.24%, confirming difficulty ordering is critical.</p>
+    </div>
+    <div class="ablation-card">
+      <h4>📐 All Four Stages Matter</h4>
+      <p>Stage 3 (Report Generation) contributes most with <strong>&minus;3.86%</strong> drop when removed, reflecting the importance of long-form clinical reasoning.</p>
+    </div>
+    <div class="ablation-card">
+      <h4>🔬 GSPO Outperforms GRPO</h4>
+      <p>Sequence-level GSPO provides <strong>+3.72%</strong> improvement over token-level GRPO, validating the variance reduction mechanism.</p>
+    </div>
+    <div class="ablation-card">
+      <h4>🔄 Hard Sample Backtracking Helps</h4>
+      <p>Dynamic backtracking of persistently failing samples contributes <strong>+2.12%</strong>, effectively addressing long-tail difficult cases.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Open Source -->
+<div class="container section">
+  <h2 class="section-title">Open Source Resources</h2>
+  <div class="method-grid">
+    <div class="method-card">
+      <h3>📦 OphReason-Vision Dataset</h3>
+      <ul>
+        <li>15,418 Chain-of-Thought reasoning trajectories</li>
+        <li>13,418 training + 2,000 evaluation samples</li>
+        <li>Four diagnostic tasks + cold-start subset</li>
+        <li>Verified via automated QC + expert review (&kappa; = 0.82)</li>
+      </ul>
+      <p style="margin-top: 12px;"><a href="https://www.modelscope.cn/datasets/MoonNight/OphReason-Vision" target="_blank">ModelScope &rarr;</a> · <a href="https://huggingface.co/datasets/QiZishi/OphReason-Vision" target="_blank">HuggingFace &rarr;</a></p>
+    </div>
+    <div class="method-card">
+      <h3>🧠 OphVLM-R1 Model Weights</h3>
+      <ul>
+        <li>2B-parameter model based on InternVL3.5-2B</li>
+        <li>Trained with LoRA SFT + curriculum RL</li>
+        <li>Deployable on consumer-grade GPUs</li>
+        <li>Includes chat template and tokenizer</li>
+      </ul>
+      <p style="margin-top: 12px;"><a href="https://www.modelscope.cn/models/MoonNight/OphVLM-R1" target="_blank">ModelScope &rarr;</a> · <a href="https://huggingface.co/QiZishi/OphVLM-R1" target="_blank">HuggingFace &rarr;</a></p>
+    </div>
+    <div class="method-card" style="grid-column: span 2;">
+      <h3>💻 OphAgent System Code</h3>
+      <ul>
+        <li>Complete inference and evaluation pipeline</li>
+        <li>Multi-agent ophthalmic diagnosis system</li>
+        <li>Flask-based web application for interactive demos</li>
+        <li>Includes evaluation scripts for all three benchmarks</li>
+      </ul>
+      <p style="margin-top: 12px;"><a href="https://github.com/QiZishi/OphAgent/" target="_blank">View on GitHub &rarr;</a></p>
+    </div>
+  </div>
+</div>
+
+<!-- BibTeX -->
+<div class="container section">
+  <h2 class="section-title">Citation</h2>
+  <div class="bibtex-card">
+    <button class="copy-btn" onclick="copyBibtex()">Copy</button>
+    <pre id="bibtex">@inproceedings{qi2026ophvlm,
+  title={OphVLM-R1: Efficient Ophthalmic Reasoning via Curriculum Reinforcement Learning},
+  author={Qi, Zishi and Hu, Xiaoya and Pan, Huilin and Gao, Ang and Hou, Jiaxin and Li, Jiankun and Qian, Yongao},
+  booktitle={Proceedings of the World Artificial Intelligence Conference Academic (WAICA)},
+  year={2026}
+}</pre>
+  </div>
+</div>
+
+<!-- Footer -->
+<footer>
+  <div class="container">
+    <p>OphVLM-R1 &copy; 2026 &middot; School of AI and Automation, HUST &middot;
+      <a href="https://www.modelscope.cn/datasets/MoonNight/OphReason-Vision" target="_blank">Dataset</a> &middot;
+      <a href="https://www.modelscope.cn/models/MoonNight/OphVLM-R1" target="_blank">Model</a> &middot;
+      <a href="https://github.com/QiZishi/OphAgent/" target="_blank">Code</a>
+    </p>
+  </div>
+</footer>
+
+<script>
+function copyBibtex() {
+  const text = document.getElementById('bibtex').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.querySelector('.copy-btn');
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 2000);
+  });
+}
+</script>
+
+</body>
+</html>
