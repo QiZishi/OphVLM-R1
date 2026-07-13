@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { FaGithub } from "react-icons/fa";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
@@ -77,12 +78,18 @@ export default function Home() {
           </p>
 
           <div className="hero-actions" aria-label="Project resources">
-            <a className="button button-primary" href={links.paper}>Paper <Arrow /></a>
-            <a className="button" href={links.github} target="_blank" rel="noreferrer">Code <Arrow /></a>
-            <a className="button" href={links.modelHf} target="_blank" rel="noreferrer">Model · Hugging Face <Arrow /></a>
-            <a className="button" href={links.modelMs} target="_blank" rel="noreferrer">Model · ModelScope <Arrow /></a>
-            <a className="button" href={links.dataHf} target="_blank" rel="noreferrer">Dataset · Hugging Face <Arrow /></a>
-            <a className="button" href={links.dataMs} target="_blank" rel="noreferrer">Dataset · ModelScope <Arrow /></a>
+            <div className="hero-actions-primary">
+              <a className="button button-primary" href={links.paper}>Paper <Arrow /></a>
+              <a className="button" href={links.github} target="_blank" rel="noreferrer">
+                Code <FaGithub aria-hidden="true" size={19} />
+              </a>
+            </div>
+            <div className="hero-actions-resources">
+              <a className="button" href={links.modelHf} target="_blank" rel="noreferrer">Model · Hugging Face <Arrow /></a>
+              <a className="button" href={links.modelMs} target="_blank" rel="noreferrer">Model · ModelScope <Arrow /></a>
+              <a className="button" href={links.dataHf} target="_blank" rel="noreferrer">Dataset · Hugging Face <Arrow /></a>
+              <a className="button" href={links.dataMs} target="_blank" rel="noreferrer">Dataset · ModelScope <Arrow /></a>
+            </div>
           </div>
 
           <div className="hero-evidence" aria-label="Key results">

@@ -114,7 +114,10 @@ h1 { max-width: 950px; margin: 24px 0 22px; line-height: .98; letter-spacing: -.
 .authors { display: flex; flex-wrap: wrap; gap: 4px 18px; max-width: 860px; margin-top: 30px; font-size: 1rem; font-weight: 690; }
 .authors span:not(:last-child)::after { content: "·"; position: relative; left: 10px; color: var(--line-strong); }
 .affiliation { margin: 4px 0 0; color: var(--muted); font-size: .86rem; }
-.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 27px; }
+.hero-actions { display: grid; gap: 11px; margin-top: 27px; }
+.hero-actions-primary, .hero-actions-resources { display: flex; flex-wrap: wrap; gap: 10px; }
+.hero-actions-resources { width: 100%; }
+.hero-actions-resources .button { flex: 1 1 230px; }
 .button { display: inline-flex; justify-content: space-between; align-items: center; gap: 22px; min-width: 118px; padding: 12px 16px; border: 1px solid var(--line-strong); border-radius: 6px; background: rgba(255,255,255,.7); font-size: .88rem; font-weight: 720; transition: transform .2s ease, border-color .2s ease, background .2s ease; }
 .button:hover { transform: translateY(-2px); border-color: var(--clinical-blue); background: white; }
 .button-primary { border-color: var(--ink); color: white; background: var(--ink); }
@@ -254,7 +257,7 @@ footer p { margin: 0; }
   h1 { margin-top: 18px; }
   .title-copy { line-height: 1.02; }
   .affiliation span { display: none; }
-  .hero-actions { display: grid; grid-template-columns: repeat(2, 1fr); }
+  .hero-actions-primary, .hero-actions-resources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .button { min-width: 0; }
   .hero-evidence { grid-template-columns: 1fr 1fr; margin-top: 38px; }
   .hero-evidence > div { min-height: 104px; padding: 15px 13px; }
